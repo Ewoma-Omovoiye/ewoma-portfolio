@@ -132,6 +132,62 @@ document.addEventListener("DOMContentLoaded", () => {
     aboutSticky.style.setProperty("--about-details-y", `${(1 - details) * 28}px`);
   };
 
+  const homeHero = document.querySelector(".home-hero");
+  const homeWork = document.querySelector(".home-page #work");
+  const homeWorkLink = links?.querySelector(".home-work-link");
+
+  const updateHomeWork = () => {
+    if (!nav || !homeHero || !homeWork || !homeWorkLink) return;
+    const navBottom = nav.getBoundingClientRect().bottom;
+    const viewportBottom = window.innerHeight;
+    const hero = homeHero.getBoundingClientRect();
+    const work = homeWork.getBoundingClientRect();
+    const visibleHeight = rect => Math.max(0, Math.min(rect.bottom, viewportBottom) - Math.max(rect.top, navBottom));
+    const workInView = visibleHeight(work) >= Math.min(work.height, viewportBottom - navBottom) * 0.25;
+    const active = window.scrollY > 0 && workInView && visibleHeight(hero) < hero.height * 0.75;
+    if (active === homeWorkLink.classList.contains("active")) return;
+    homeWorkLink.classList.toggle("active", active);
+    if (active) homeWorkLink.setAttribute("aria-current", "location");
+    else homeWorkLink.removeAttribute("aria-current");
+  };
+
+  const initialiseHomeHero = () => {
+    const clock = document.querySelector(".home-nav-clock");
+    if (clock) {
+      const format = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true
+      });
+      const updateClock = () => {
+        const now = new Date();
+        const time = format.format(now).toUpperCase();
+        clock.textContent = time;
+        clock.dateTime = now.toISOString();
+        clock.hidden = false;
+      };
+      updateClock();
+      window.setInterval(updateClock, 1000);
+    }
+
+    const reel = homeHero?.querySelector("[data-showreel-src]");
+    if (!reel) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const syncReel = () => {
+      if (reducedMotion.matches || navigator.connection?.saveData) {
+        if (reel.hasAttribute("src")) {
+          reel.removeAttribute("src");
+          reel.load();
+        }
+        return;
+      }
+      if (!reel.hasAttribute("src")) reel.src = reel.dataset.showreelSrc;
+      if (!document.hidden) reel.play().catch(() => {});
+    };
+    reducedMotion.addEventListener?.("change", syncReel);
+    document.addEventListener("visibilitychange", syncReel);
+    window.addEventListener("pageshow", syncReel);
+    syncReel();
+  };
+
   const updateScrollState = () => {
     if (body.classList.contains("menu-open")) return;
     const scrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
@@ -141,6 +197,7 @@ document.addEventListener("DOMContentLoaded", () => {
     progress.setAttribute("aria-valuenow", String(Math.round(pageProgress * 100)));
     nav?.classList.toggle("is-scrolled", window.scrollY > 3);
 
+    updateHomeWork();
     updateAboutHero();
 
     const caseHero = document.querySelector("[data-case-hero]");
@@ -633,7 +690,7 @@ document.addEventListener("DOMContentLoaded", () => {
   };
 
   const initialiseManagedVideos = () => {
-    const videos = [...document.querySelectorAll("video")];
+    const videos = [...document.querySelectorAll("video:not([data-showreel-src])")];
     if (!videos.length) return;
     const saveData = navigator.connection?.saveData;
     videos.forEach(video => {
@@ -724,6 +781,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   initialiseMenu();
+  initialiseHomeHero();
   initialiseReveals();
   initialiseProjectPreviews();
   initialiseSharedMotion();
