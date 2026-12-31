@@ -136,14 +136,6 @@ document.addEventListener("DOMContentLoaded", () => {
   const homeWork = document.querySelector(".home-page #work");
   const homeWorkLink = links?.querySelector(".home-work-link");
 
-  const updateHomeIntro = () => {
-    if (!homeHero) return;
-    const progress = clamp((window.scrollY - 4) / 64);
-    const eased = progress * progress * (3 - 2 * progress);
-    homeHero.style.setProperty("--home-intro", eased);
-    homeHero.style.setProperty("--home-intro-offset", `${14 * (1 - eased)}px`);
-  };
-
   const updateHomeWork = () => {
     if (!nav || !homeHero || !homeWork || !homeWorkLink) return;
     const navBottom = nav.getBoundingClientRect().bottom;
@@ -179,29 +171,18 @@ document.addEventListener("DOMContentLoaded", () => {
     const reel = homeHero?.querySelector("[data-showreel-src]");
     if (!reel) return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const connection = navigator.connection;
-    const usePlainHero = () => {
-      homeHero.classList.remove("has-showreel");
-      if (reel.hasAttribute("src")) {
-        reel.removeAttribute("src");
-        reel.load();
-      }
-    };
     const syncReel = () => {
-      if (reducedMotion.matches || connection?.saveData) {
-        usePlainHero();
+      if (reducedMotion.matches || navigator.connection?.saveData) {
+        if (reel.hasAttribute("src")) {
+          reel.removeAttribute("src");
+          reel.load();
+        }
         return;
       }
-      if (document.hidden) return;
-      homeHero.classList.add("has-showreel");
       if (!reel.hasAttribute("src")) reel.src = reel.dataset.showreelSrc;
-      reel.play().catch(error => {
-        if (error.name !== "AbortError") usePlainHero();
-      });
+      if (!document.hidden) reel.play().catch(() => {});
     };
-    reel.addEventListener("error", usePlainHero);
     reducedMotion.addEventListener?.("change", syncReel);
-    connection?.addEventListener?.("change", syncReel);
     document.addEventListener("visibilitychange", syncReel);
     window.addEventListener("pageshow", syncReel);
     syncReel();
@@ -216,7 +197,6 @@ document.addEventListener("DOMContentLoaded", () => {
     progress.setAttribute("aria-valuenow", String(Math.round(pageProgress * 100)));
     nav?.classList.toggle("is-scrolled", window.scrollY > 3);
 
-    updateHomeIntro();
     updateHomeWork();
     updateAboutHero();
 
@@ -579,7 +559,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const initialiseSharedMotion = () => {
     const targets = [
-      ...document.querySelectorAll(".section-head, .home-profile p, .home-profile-link, .about-biography-new > div, .about-capabilities-new h2, .about-capability-grid p, .about-experience-new > h2, .experience-list article, .resume-link, .error-copy")
+      ...document.querySelectorAll(".home-hero h1, .section-head, .home-profile p, .home-profile-link, .about-biography-new > div, .about-capabilities-new h2, .about-capability-grid p, .about-experience-new > h2, .experience-list article, .resume-link, .error-copy")
     ];
     if (!targets.length) return;
     targets.forEach((target, index) => {
